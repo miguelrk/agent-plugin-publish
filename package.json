@@ -1,0 +1,79 @@
+{
+  "name": "agent-plugin-publish",
+  "version": "0.1.0",
+  "description": "Validate, pack, and publish Agent Plugins (agent-plugins.org) across AI marketplaces from a single source",
+  "keywords": [
+    "agent-plugins",
+    "claude",
+    "cli",
+    "codex",
+    "copilot",
+    "cursor",
+    "grok",
+    "mcp",
+    "model-context-protocol",
+    "openai"
+  ],
+  "homepage": "https://github.com/miguelrk/agent-plugin-publish#readme",
+  "bugs": {
+    "url": "https://github.com/miguelrk/agent-plugin-publish/issues"
+  },
+  "license": "MIT",
+  "author": "Miguel Romera <miguel@netzo.io>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miguelrk/agent-plugin-publish.git"
+  },
+  "bin": {
+    "agent-plugin-publish": "./dist/cli.mjs"
+  },
+  "files": [
+    "action.yml",
+    "dist"
+  ],
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "vp pack",
+    "build:watch": "vp pack --watch",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "typecheck": "vp check --no-fmt --no-lint",
+    "test": "vp test",
+    "test:run": "vp test run",
+    "test:watch": "vp test --watch",
+    "check": "vp check && pnpm run build && pnpm run test:run && publint",
+    "check:fix": "vp check --fix",
+    "prepack": "pnpm run build",
+    "release": "bumpp --commit --tag --push"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.0.1",
+    "citty": "^0.2.1",
+    "fflate": "^0.8.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "bumpp": "^10.1.1",
+    "publint": "^0.3.12",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite-plus": "^1.10.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

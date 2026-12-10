@@ -1,0 +1,48 @@
+name: Agent Plugin Publish
+description: Validate, pack, and publish an Agent Plugin (agent-plugins.org) across AI marketplaces
+inputs:
+  dir:
+    description: Plugin directory path
+    required: false
+    default: .
+  targets:
+    description: Comma-separated target list (mcp-registry,claude,cursor,openai,github,grok)
+    required: false
+    default: ''
+  out:
+    description: Output directory for packed bundles
+    required: false
+    default: dist/publish
+  dry-run:
+    description: Pack artifacts without executing external publish actions
+    required: false
+    default: 'false'
+  open-pr:
+    description: Automatically open PR for PR-based catalogs (e.g. Grok)
+    required: false
+    default: 'false'
+  mcpjam:
+    description: Run @mcpjam/cli doctor before publishing
+    required: false
+    default: 'false'
+  node-version:
+    description: Node.js version
+    required: false
+    default: '22'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Publish Agent Plugin
+      shell: bash
+      run: |
+        ARGS=("publish" "${{ inputs.dir }}" "--ci" "--out" "${{ inputs.out }}")
+        if [ -n "${{ inputs.targets }}" ]; then ARGS+=("--targets" "${{ inputs.targets }}"); fi
+        if [ "${{ inputs.dry-run }}" = "true" ]; then ARGS+=("--dry-run"); fi
+        if [ "${{ inputs.open-pr }}" = "true" ]; then ARGS+=("--open-pr"); fi
+        if [ "${{ inputs.mcpjam }}" = "true" ]; then ARGS+=("--mcpjam"); fi
+        node "${{ github.action_path }}/dist/cli.mjs" "${ARGS[@]}"
