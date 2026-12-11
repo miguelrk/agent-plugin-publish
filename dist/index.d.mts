@@ -46,8 +46,18 @@ export declare const PublisherExtensionSchema: z.ZodObject<{
         mode: z.ZodEnum<{
           dcr: "dcr";
           provided: "provided";
+          cimd: "cimd";
         }>;
+        clientId: z.ZodOptional<z.ZodString>;
+        tokenEndpointAuthMethod: z.ZodOptional<z.ZodString>;
       }, z.core.$strict>>;
+      authorizationUrl: z.ZodOptional<z.ZodString>;
+      tokenUrl: z.ZodOptional<z.ZodString>;
+      registrationUrl: z.ZodOptional<z.ZodString>;
+      resource: z.ZodOptional<z.ZodString>;
+      baseScopes: z.ZodOptional<z.ZodArray<z.ZodString>>;
+      defaultScopes: z.ZodOptional<z.ZodArray<z.ZodString>>;
+      oidcEnabled: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strict>>;
   }, z.core.$strict>>;
   grok: z.ZodOptional<z.ZodObject<{

@@ -51,7 +51,22 @@ const PublisherExtensionSchema = z.object({
 				"none",
 				"mixed"
 			]),
-			client: z.object({ mode: z.enum(["dcr", "provided"]) }).strict().optional()
+			client: z.object({
+				mode: z.enum([
+					"dcr",
+					"provided",
+					"cimd"
+				]),
+				clientId: z.string().min(1).optional(),
+				tokenEndpointAuthMethod: z.string().min(1).optional()
+			}).strict().optional(),
+			authorizationUrl: z.string().url().optional(),
+			tokenUrl: z.string().url().optional(),
+			registrationUrl: z.string().url().optional(),
+			resource: z.string().url().optional(),
+			baseScopes: z.array(z.string().min(1)).optional(),
+			defaultScopes: z.array(z.string().min(1)).optional(),
+			oidcEnabled: z.boolean().optional()
 		}).strict().optional()
 	}).strict().optional(),
 	grok: z.object({ category: z.string().min(1).optional() }).strict().optional()

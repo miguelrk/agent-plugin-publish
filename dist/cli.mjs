@@ -2702,6 +2702,7 @@ function datetime(args) {
 const anyString = /^[\s\S]{0,}$/;
 const integer = /^-?\d+$/;
 const number = /^-?\d+(?:\.\d+)?$/;
+const boolean$1 = /^(?:true|false)$/i;
 const lowercase = /^[^A-Z]*$/;
 const uppercase = /^[^a-z]*$/;
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/checks.js
@@ -3359,6 +3360,24 @@ const $ZodJWT = /*@__PURE__*/ $constructor("$ZodJWT", (inst, def) => {
 			inst,
 			continue: !def.abort
 		});
+	};
+});
+const $ZodBoolean = /*@__PURE__*/ $constructor("$ZodBoolean", (inst, def) => {
+	$ZodType.init(inst, def);
+	inst._zod.pattern = boolean$1;
+	inst._zod.parse = (payload, _ctx) => {
+		if (def.coerce) try {
+			payload.value = Boolean(payload.value);
+		} catch (_) {}
+		const input = payload.value;
+		if (typeof input === "boolean") return payload;
+		payload.issues.push({
+			expected: "boolean",
+			code: "invalid_type",
+			input,
+			inst
+		});
+		return payload;
 	};
 });
 const $ZodUnknown = /*@__PURE__*/ $constructor("$ZodUnknown", (inst, def) => {
@@ -5018,6 +5037,13 @@ function _isoDuration(Class, params) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
+function _boolean(Class, params) {
+	return new Class({
+		type: "boolean",
+		...normalizeParams(params)
+	});
+}
+// @__NO_SIDE_EFFECTS__
 function _unknown(Class) {
 	return new Class({ type: "unknown" });
 }
@@ -5721,6 +5747,9 @@ const stringProcessor = (schema, ctx, _json, _params) => {
 			pattern: regex.source
 		}))];
 	}
+};
+const booleanProcessor = (_schema, _ctx, json, _params) => {
+	json.type = "boolean";
 };
 const neverProcessor = (_schema, _ctx, json, _params) => {
 	json.not = {};
@@ -6515,6 +6544,14 @@ const ZodJWT = /*@__PURE__*/ $constructor("ZodJWT", (inst, def) => {
 	$ZodJWT.init(inst, def);
 	ZodStringFormat.init(inst, def);
 });
+const ZodBoolean = /*@__PURE__*/ $constructor("ZodBoolean", (inst, def) => {
+	$ZodBoolean.init(inst, def);
+	ZodType.init(inst, def);
+	inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json, params);
+});
+function boolean(params) {
+	return /* @__PURE__ */ _boolean(ZodBoolean, params);
+}
 const ZodUnknown = /*@__PURE__*/ $constructor("ZodUnknown", (inst, def) => {
 	$ZodUnknown.init(inst, def);
 	ZodType.init(inst, def);
@@ -6940,7 +6977,22 @@ const PublisherExtensionSchema = object({
 				"none",
 				"mixed"
 			]),
-			client: object({ mode: _enum(["dcr", "provided"]) }).strict().optional()
+			client: object({
+				mode: _enum([
+					"dcr",
+					"provided",
+					"cimd"
+				]),
+				clientId: string().min(1).optional(),
+				tokenEndpointAuthMethod: string().min(1).optional()
+			}).strict().optional(),
+			authorizationUrl: string().url().optional(),
+			tokenUrl: string().url().optional(),
+			registrationUrl: string().url().optional(),
+			resource: string().url().optional(),
+			baseScopes: array(string().min(1)).optional(),
+			defaultScopes: array(string().min(1)).optional(),
+			oidcEnabled: boolean().optional()
 		}).strict().optional()
 	}).strict().optional(),
 	grok: object({ category: string().min(1).optional() }).strict().optional()
@@ -9235,7 +9287,7 @@ const publishArgs = {
 runMain(defineCommand({
 	meta: {
 		name: "agent-plugin-publish",
-		version: "0.1.2",
+		version: "0.1.3",
 		description: "Validate, pack, and publish Agent Plugins (agent-plugins.org) across AI marketplaces"
 	},
 	args: publishArgs,
