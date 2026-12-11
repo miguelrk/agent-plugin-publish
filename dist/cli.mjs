@@ -6933,7 +6933,15 @@ const PublisherExtensionSchema = object({
 	github: object({ marketplace: string().min(1).optional() }).strict().optional(),
 	openai: object({
 		privacyUrl: string().url().optional(),
-		supportUrl: string().url().optional()
+		supportUrl: string().url().optional(),
+		auth: object({
+			type: _enum([
+				"oauth",
+				"none",
+				"mixed"
+			]),
+			client: object({ mode: _enum(["dcr", "provided"]) }).strict().optional()
+		}).strict().optional()
 	}).strict().optional(),
 	grok: object({ category: string().min(1).optional() }).strict().optional()
 }).strict();
@@ -8551,8 +8559,19 @@ const openaiTarget = {
 		});
 		files.push("bundle/marketplace.json");
 		if (plugin.mcp) {
-			writeJsonFile(join(stageDir, "mcp.json"), plugin.mcp);
-			writeJsonFile(join(stageDir, ".mcp.json"), { mcpServers: plugin.mcp.mcpServers });
+			const openaiAuth = plugin.extension.openai?.auth ?? {
+				type: "oauth",
+				client: { mode: "dcr" }
+			};
+			const openaiMcpServers = Object.fromEntries(Object.entries(plugin.mcp.mcpServers).map(([id, server]) => [id, server.type === "stdio" ? server : {
+				...server,
+				extensions: { "com.openai": { auth: openaiAuth } }
+			}]));
+			writeJsonFile(join(stageDir, "mcp.json"), {
+				$schema: plugin.mcp.$schema,
+				mcpServers: openaiMcpServers
+			});
+			writeJsonFile(join(stageDir, ".mcp.json"), { mcpServers: openaiMcpServers });
 			files.push("bundle/mcp.json", "bundle/.mcp.json");
 			if (!Object.values(plugin.mcp.mcpServers).some((s) => s.type !== "stdio")) warnings.push("ChatGPT public directory requires a public HTTPS Streamable HTTP MCP endpoint (stdio works in Codex CLI only).");
 		}
@@ -9216,7 +9235,7 @@ const publishArgs = {
 runMain(defineCommand({
 	meta: {
 		name: "agent-plugin-publish",
-		version: "0.1.1",
+		version: "0.1.2",
 		description: "Validate, pack, and publish Agent Plugins (agent-plugins.org) across AI marketplaces"
 	},
 	args: publishArgs,

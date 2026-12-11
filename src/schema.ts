@@ -54,6 +54,18 @@ export const PublisherExtensionSchema = z
       .object({
         privacyUrl: z.string().url().optional(),
         supportUrl: z.string().url().optional(),
+        auth: z
+          .object({
+            type: z.enum(['oauth', 'none', 'mixed']),
+            client: z
+              .object({
+                mode: z.enum(['dcr', 'provided']),
+              })
+              .strict()
+              .optional(),
+          })
+          .strict()
+          .optional(),
       })
       .strict()
       .optional(),

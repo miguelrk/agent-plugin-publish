@@ -114,14 +114,20 @@ describe('target packing & dry-run publishing', () => {
     expect(cursorPlugin.name).toBe('demo-plugin')
     expect(existsSync(join(outDir, 'cursor', 'mcp.json'))).toBe(true)
 
-    // 4. OpenAI (+ readable ZIP archive)
+    // 4. OpenAI (+ readable ZIP archive with com.openai.auth)
     const zipPath = join(outDir, 'openai', 'demo-plugin-1.0.0.zip')
     expect(existsSync(zipPath)).toBe(true)
-    const entries = Object.keys(unzipSync(new Uint8Array(readFileSync(zipPath))))
+    const unzipped = unzipSync(new Uint8Array(readFileSync(zipPath)))
+    const entries = Object.keys(unzipped)
     expect(entries).toContain('plugin.json')
     expect(entries).toContain('.codex-plugin/plugin.json')
     expect(entries).toContain('marketplace.json')
     expect(entries).toContain('skills/hello/SKILL.md')
+    const openaiMcp = JSON.parse(new TextDecoder().decode(unzipped['mcp.json']))
+    expect(openaiMcp.mcpServers.demo.extensions['com.openai'].auth).toEqual({
+      type: 'oauth',
+      client: { mode: 'dcr' },
+    })
 
     // 5. GitHub Copilot
     const ghMarket = JSON.parse(

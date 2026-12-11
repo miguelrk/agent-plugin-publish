@@ -51,8 +51,32 @@ export const openaiTarget: TargetAdapter = {
     files.push('bundle/marketplace.json')
 
     if (plugin.mcp) {
-      writeJsonFile(join(stageDir, 'mcp.json'), plugin.mcp)
-      writeJsonFile(join(stageDir, '.mcp.json'), { mcpServers: plugin.mcp.mcpServers })
+      const openaiAuth = plugin.extension.openai?.auth ?? {
+        type: 'oauth' as const,
+        client: { mode: 'dcr' as const },
+      }
+
+      const openaiMcpServers = Object.fromEntries(
+        Object.entries(plugin.mcp.mcpServers).map(([id, server]) => [
+          id,
+          server.type === 'stdio'
+            ? server
+            : {
+                ...server,
+                extensions: {
+                  'com.openai': {
+                    auth: openaiAuth,
+                  },
+                },
+              },
+        ]),
+      )
+
+      writeJsonFile(join(stageDir, 'mcp.json'), {
+        $schema: plugin.mcp.$schema,
+        mcpServers: openaiMcpServers,
+      })
+      writeJsonFile(join(stageDir, '.mcp.json'), { mcpServers: openaiMcpServers })
       files.push('bundle/mcp.json', 'bundle/.mcp.json')
 
       const hasRemote = Object.values(plugin.mcp.mcpServers).some((s) => s.type !== 'stdio')
