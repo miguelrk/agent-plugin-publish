@@ -19,8 +19,34 @@ export const openaiTarget: TargetAdapter = {
     const version = resolveVersion(plugin)
     const repo = resolveRepoInfo(plugin)
 
-    // Canonical Agent Plugins 1.0 manifest
-    writeJsonFile(join(stageDir, 'plugin.json'), plugin.manifest)
+    const openaiCfg = plugin.extension.openai
+    const openaiInterface: Record<string, unknown> = {
+      displayName: openaiCfg?.displayName ?? plugin.manifest.name,
+      ...(openaiCfg?.shortDescription ? { shortDescription: openaiCfg.shortDescription } : {}),
+      ...((openaiCfg?.longDescription ?? plugin.manifest.description)
+        ? { longDescription: openaiCfg?.longDescription ?? plugin.manifest.description }
+        : {}),
+      ...(plugin.manifest.author?.name ? { developerName: plugin.manifest.author.name } : {}),
+      ...(openaiCfg?.category ? { category: openaiCfg.category } : {}),
+      ...(plugin.manifest.homepage ? { websiteURL: plugin.manifest.homepage } : {}),
+      ...(openaiCfg?.supportUrl ? { supportURL: openaiCfg.supportUrl } : {}),
+      ...(openaiCfg?.privacyUrl ? { privacyPolicyURL: openaiCfg.privacyUrl } : {}),
+      ...(openaiCfg?.termsUrl ? { termsOfServiceURL: openaiCfg.termsUrl } : {}),
+      ...(openaiCfg?.capabilities ? { capabilities: openaiCfg.capabilities } : {}),
+      ...(openaiCfg?.logo ? { logo: openaiCfg.logo, composerIcon: openaiCfg.logo } : {}),
+    }
+
+    // Canonical Agent Plugins 1.0 manifest with com.openai interface extension
+    const bundlePluginJson = {
+      ...plugin.manifest,
+      extensions: {
+        ...plugin.manifest.extensions,
+        'com.openai': {
+          interface: openaiInterface,
+        },
+      },
+    }
+    writeJsonFile(join(stageDir, 'plugin.json'), bundlePluginJson)
     files.push('bundle/plugin.json')
 
     // Codex native manifest
@@ -31,7 +57,7 @@ export const openaiTarget: TargetAdapter = {
       ...(plugin.manifest.author ? { author: plugin.manifest.author } : {}),
       ...(plugin.manifest.homepage ? { homepage: plugin.manifest.homepage } : {}),
       ...(plugin.manifest.repository ? { repository: plugin.manifest.repository } : {}),
-      ...(plugin.extension.openai ? { metadata: plugin.extension.openai } : {}),
+      interface: openaiInterface,
     }
     writeJsonFile(join(stageDir, '.codex-plugin', 'plugin.json'), codexManifest)
     files.push('bundle/.codex-plugin/plugin.json')
@@ -89,6 +115,9 @@ export const openaiTarget: TargetAdapter = {
 
     if (copyDirIfExists(join(plugin.dir, 'skills'), join(stageDir, 'skills')))
       files.push('bundle/skills/')
+
+    if (copyDirIfExists(join(plugin.dir, 'assets'), join(stageDir, 'assets')))
+      files.push('bundle/assets/')
 
     const zipName = `${plugin.manifest.name}-${version}.zip`
     const archivePath = join(outDir, zipName)

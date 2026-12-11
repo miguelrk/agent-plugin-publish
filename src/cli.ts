@@ -346,7 +346,7 @@ const publishCmd = defineCommand({
 const main = defineCommand({
   meta: {
     name: 'agent-plugin-publish',
-    version: '0.1.3',
+    version: '0.1.4',
     description:
       'Validate, pack, and publish Agent Plugins (agent-plugins.org) across AI marketplaces',
   },

@@ -34,8 +34,15 @@ export declare const PublisherExtensionSchema: z.ZodObject<{
     marketplace: z.ZodOptional<z.ZodString>;
   }, z.core.$strict>>;
   openai: z.ZodOptional<z.ZodObject<{
+    displayName: z.ZodOptional<z.ZodString>;
+    shortDescription: z.ZodOptional<z.ZodString>;
+    longDescription: z.ZodOptional<z.ZodString>;
+    category: z.ZodOptional<z.ZodString>;
     privacyUrl: z.ZodOptional<z.ZodString>;
+    termsUrl: z.ZodOptional<z.ZodString>;
     supportUrl: z.ZodOptional<z.ZodString>;
+    logo: z.ZodOptional<z.ZodString>;
+    capabilities: z.ZodOptional<z.ZodArray<z.ZodString>>;
     auth: z.ZodOptional<z.ZodObject<{
       type: z.ZodEnum<{
         oauth: "oauth";

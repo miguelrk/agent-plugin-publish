@@ -52,8 +52,15 @@ export const PublisherExtensionSchema = z
       .optional(),
     openai: z
       .object({
+        displayName: z.string().min(1).optional(),
+        shortDescription: z.string().min(1).max(30).optional(),
+        longDescription: z.string().min(1).optional(),
+        category: z.string().min(1).optional(),
         privacyUrl: z.string().url().optional(),
+        termsUrl: z.string().url().optional(),
         supportUrl: z.string().url().optional(),
+        logo: z.string().min(1).optional(),
+        capabilities: z.array(z.string().min(1)).optional(),
         auth: z
           .object({
             type: z.enum(['oauth', 'none', 'mixed']),

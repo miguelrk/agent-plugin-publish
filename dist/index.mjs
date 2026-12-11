@@ -43,8 +43,15 @@ const PublisherExtensionSchema = z.object({
 	claude: z.object({ marketplace: z.string().min(1).optional() }).strict().optional(),
 	github: z.object({ marketplace: z.string().min(1).optional() }).strict().optional(),
 	openai: z.object({
+		displayName: z.string().min(1).optional(),
+		shortDescription: z.string().min(1).max(30).optional(),
+		longDescription: z.string().min(1).optional(),
+		category: z.string().min(1).optional(),
 		privacyUrl: z.string().url().optional(),
+		termsUrl: z.string().url().optional(),
 		supportUrl: z.string().url().optional(),
+		logo: z.string().min(1).optional(),
+		capabilities: z.array(z.string().min(1)).optional(),
 		auth: z.object({
 			type: z.enum([
 				"oauth",
@@ -873,7 +880,31 @@ const openaiTarget = {
 		const warnings = [];
 		const version = resolveVersion(plugin);
 		const repo = resolveRepoInfo(plugin);
-		writeJsonFile(join(stageDir, "plugin.json"), plugin.manifest);
+		const openaiCfg = plugin.extension.openai;
+		const openaiInterface = {
+			displayName: openaiCfg?.displayName ?? plugin.manifest.name,
+			...openaiCfg?.shortDescription ? { shortDescription: openaiCfg.shortDescription } : {},
+			...openaiCfg?.longDescription ?? plugin.manifest.description ? { longDescription: openaiCfg?.longDescription ?? plugin.manifest.description } : {},
+			...plugin.manifest.author?.name ? { developerName: plugin.manifest.author.name } : {},
+			...openaiCfg?.category ? { category: openaiCfg.category } : {},
+			...plugin.manifest.homepage ? { websiteURL: plugin.manifest.homepage } : {},
+			...openaiCfg?.supportUrl ? { supportURL: openaiCfg.supportUrl } : {},
+			...openaiCfg?.privacyUrl ? { privacyPolicyURL: openaiCfg.privacyUrl } : {},
+			...openaiCfg?.termsUrl ? { termsOfServiceURL: openaiCfg.termsUrl } : {},
+			...openaiCfg?.capabilities ? { capabilities: openaiCfg.capabilities } : {},
+			...openaiCfg?.logo ? {
+				logo: openaiCfg.logo,
+				composerIcon: openaiCfg.logo
+			} : {}
+		};
+		const bundlePluginJson = {
+			...plugin.manifest,
+			extensions: {
+				...plugin.manifest.extensions,
+				"com.openai": { interface: openaiInterface }
+			}
+		};
+		writeJsonFile(join(stageDir, "plugin.json"), bundlePluginJson);
 		files.push("bundle/plugin.json");
 		const codexManifest = {
 			name: plugin.manifest.name,
@@ -882,7 +913,7 @@ const openaiTarget = {
 			...plugin.manifest.author ? { author: plugin.manifest.author } : {},
 			...plugin.manifest.homepage ? { homepage: plugin.manifest.homepage } : {},
 			...plugin.manifest.repository ? { repository: plugin.manifest.repository } : {},
-			...plugin.extension.openai ? { metadata: plugin.extension.openai } : {}
+			interface: openaiInterface
 		};
 		writeJsonFile(join(stageDir, ".codex-plugin", "plugin.json"), codexManifest);
 		files.push("bundle/.codex-plugin/plugin.json");
@@ -914,6 +945,7 @@ const openaiTarget = {
 			if (!Object.values(plugin.mcp.mcpServers).some((s) => s.type !== "stdio")) warnings.push("ChatGPT public directory requires a public HTTPS Streamable HTTP MCP endpoint (stdio works in Codex CLI only).");
 		}
 		if (copyDirIfExists(join(plugin.dir, "skills"), join(stageDir, "skills"))) files.push("bundle/skills/");
+		if (copyDirIfExists(join(plugin.dir, "assets"), join(stageDir, "assets"))) files.push("bundle/assets/");
 		const zipName = `${plugin.manifest.name}-${version}.zip`;
 		const archivePath = join(outDir, zipName);
 		createZipFromDir(stageDir, archivePath);
