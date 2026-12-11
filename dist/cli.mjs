@@ -8071,6 +8071,10 @@ const claudeTarget = {
 			warnings
 		};
 	},
+	sync(plugin, packResult) {
+		copyDirIfExists(join(packResult.outDir, ".claude-plugin"), join(plugin.dir, ".claude-plugin"));
+		return [".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"];
+	},
 	publish(plugin, packResult, options) {
 		const repo = resolveRepoInfo(plugin);
 		const nextSteps = [];
@@ -8131,6 +8135,10 @@ const cursorTarget = {
 			warnings
 		};
 	},
+	sync(plugin, packResult) {
+		copyDirIfExists(join(packResult.outDir, ".cursor-plugin"), join(plugin.dir, ".cursor-plugin"));
+		return [".cursor-plugin/plugin.json"];
+	},
 	publish(plugin, packResult, options) {
 		return {
 			target: "cursor",
@@ -8187,6 +8195,29 @@ const githubTarget = {
 			files,
 			warnings
 		};
+	},
+	sync(plugin) {
+		const repo = resolveRepoInfo(plugin);
+		const version = resolveVersion(plugin);
+		const marketplaceName = plugin.extension.github?.marketplace ?? (repo ? `${repo.owner}-plugins` : `${plugin.manifest.name}-marketplace`);
+		writeJsonFile(join(plugin.dir, ".github", "plugin", "marketplace.json"), {
+			name: marketplaceName,
+			owner: {
+				name: plugin.manifest.author?.name ?? repo?.owner ?? plugin.manifest.name,
+				...plugin.manifest.author?.email ? { email: plugin.manifest.author.email } : {}
+			},
+			metadata: {
+				description: plugin.manifest.description ?? `${plugin.manifest.name} Copilot plugin`,
+				version
+			},
+			plugins: [{
+				name: plugin.manifest.name,
+				description: plugin.manifest.description ?? `${plugin.manifest.name} plugin`,
+				version,
+				source: "./"
+			}]
+		});
+		return [".github/plugin/marketplace.json"];
 	},
 	publish(plugin, packResult, options) {
 		const repo = resolveRepoInfo(plugin);
@@ -9044,6 +9075,11 @@ const packCmd = defineCommand({
 			type: "boolean",
 			description: "Non-interactive mode",
 			default: false
+		},
+		sync: {
+			type: "boolean",
+			description: "Sync Git marketplace manifests (.claude-plugin, .cursor-plugin, .github/plugin) into repo root",
+			default: false
 		}
 	},
 	async run({ args }) {
@@ -9061,6 +9097,10 @@ const packCmd = defineCommand({
 			const res = adapter.pack(plugin, join(outRoot, id));
 			results.push(res);
 			log.success(`${adapter.name} → ${res.outDir} (${res.files.join(", ")})`);
+			if (args.sync && adapter.sync) {
+				const synced = adapter.sync(plugin, res);
+				log.info(`  synced: ${synced.join(", ")}`);
+			}
 			for (const w of res.warnings) log.warn(`  ${adapter.name}: ${w}`);
 		}
 		outro(`Packed ${results.length} target(s) into ${outRoot}`);
@@ -9106,10 +9146,15 @@ async function runPublish(args) {
 		const adapter = TARGETS[id];
 		const packed = adapter.pack(plugin, join(outRoot, id));
 		for (const w of packed.warnings) log.warn(`${adapter.name}: ${w}`);
+		if (args.sync && !args.dryRun && adapter.sync) {
+			const synced = adapter.sync(plugin, packed);
+			log.info(`${adapter.name}: synced ${synced.join(", ")}`);
+		}
 		const res = adapter.publish(plugin, packed, {
 			dryRun: args.dryRun,
 			ci: !interactive,
-			openPr
+			openPr,
+			sync: args.sync
 		});
 		results.push(res);
 		if (res.status === "failed") log.error(`${adapter.name}: ${res.message}`);
@@ -9157,6 +9202,11 @@ const publishArgs = {
 		description: "Automatically open PR for PR-based catalogs (Grok)",
 		default: false
 	},
+	sync: {
+		type: "boolean",
+		description: "Sync Git marketplace manifests (.claude-plugin, .cursor-plugin, .github/plugin) into repo root",
+		default: false
+	},
 	mcpjam: {
 		type: "boolean",
 		description: "Run @mcpjam/cli doctor before publishing",
@@ -9166,7 +9216,7 @@ const publishArgs = {
 runMain(defineCommand({
 	meta: {
 		name: "agent-plugin-publish",
-		version: "0.1.0",
+		version: "0.1.1",
 		description: "Validate, pack, and publish Agent Plugins (agent-plugins.org) across AI marketplaces"
 	},
 	args: publishArgs,
@@ -9188,6 +9238,7 @@ runMain(defineCommand({
 					ci: args.ci,
 					dryRun: args["dry-run"],
 					openPr: args["open-pr"],
+					sync: args.sync,
 					mcpjam: args.mcpjam
 				});
 			}
@@ -9208,6 +9259,7 @@ runMain(defineCommand({
 			ci: args.ci,
 			dryRun: args["dry-run"],
 			openPr: args["open-pr"],
+			sync: args.sync,
 			mcpjam: args.mcpjam
 		});
 	}

@@ -45,6 +45,11 @@ export const cursorTarget: TargetAdapter = {
     return { target: 'cursor', outDir, files, warnings }
   },
 
+  sync(plugin, packResult): string[] {
+    copyDirIfExists(join(packResult.outDir, '.cursor-plugin'), join(plugin.dir, '.cursor-plugin'))
+    return ['.cursor-plugin/plugin.json']
+  },
+
   publish(plugin, packResult, options: PublishOptions): PublishResult {
     return {
       target: 'cursor',

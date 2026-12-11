@@ -144,4 +144,18 @@ describe('target packing & dry-run publishing', () => {
     expect(results).toHaveLength(TARGET_IDS.length)
     expect(results.every((r) => r.status === 'dry-run')).toBe(true)
   })
+
+  it('syncs Claude, Cursor, and GitHub marketplace manifests into plugin root', () => {
+    const dir = createFixturePlugin()
+    packTargets(dir, { targets: ['claude', 'cursor', 'github'], sync: true })
+
+    expect(existsSync(join(dir, '.claude-plugin', 'plugin.json'))).toBe(true)
+    expect(existsSync(join(dir, '.claude-plugin', 'marketplace.json'))).toBe(true)
+    expect(existsSync(join(dir, '.cursor-plugin', 'plugin.json'))).toBe(true)
+
+    const ghMarket = JSON.parse(
+      readFileSync(join(dir, '.github', 'plugin', 'marketplace.json'), 'utf8'),
+    )
+    expect(ghMarket.plugins[0].source).toBe('./')
+  })
 })

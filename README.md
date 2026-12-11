@@ -38,6 +38,7 @@ Common flags (`pack` / `publish`):
 - `--ci` — Non-interactive mode (auto-detected when `CI=true` or non-TTY)
 - `--dry-run` — Pack bundles and print actions without calling external publish APIs
 - `--open-pr` — Automatically open PR for PR-based catalogs (`grok`)
+- `--sync` — Write Git marketplace manifests (`.claude-plugin/`, `.cursor-plugin/`, `.github/plugin/`) directly into the plugin root
 - `--mcpjam` — Run `@mcpjam/cli doctor` before publishing
 
 ## Targets

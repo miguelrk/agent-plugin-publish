@@ -59,6 +59,35 @@ export const githubTarget: TargetAdapter = {
     return { target: 'github', outDir, files, warnings }
   },
 
+  sync(plugin): string[] {
+    const repo = resolveRepoInfo(plugin)
+    const version = resolveVersion(plugin)
+    const marketplaceName =
+      plugin.extension.github?.marketplace ??
+      (repo ? `${repo.owner}-plugins` : `${plugin.manifest.name}-marketplace`)
+
+    writeJsonFile(join(plugin.dir, '.github', 'plugin', 'marketplace.json'), {
+      name: marketplaceName,
+      owner: {
+        name: plugin.manifest.author?.name ?? repo?.owner ?? plugin.manifest.name,
+        ...(plugin.manifest.author?.email ? { email: plugin.manifest.author.email } : {}),
+      },
+      metadata: {
+        description: plugin.manifest.description ?? `${plugin.manifest.name} Copilot plugin`,
+        version,
+      },
+      plugins: [
+        {
+          name: plugin.manifest.name,
+          description: plugin.manifest.description ?? `${plugin.manifest.name} plugin`,
+          version,
+          source: './',
+        },
+      ],
+    })
+    return ['.github/plugin/marketplace.json']
+  },
+
   publish(plugin, packResult, options: PublishOptions): PublishResult {
     const repo = resolveRepoInfo(plugin)
     const marketplaceName =

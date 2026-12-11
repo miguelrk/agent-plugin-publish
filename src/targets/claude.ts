@@ -73,6 +73,11 @@ export const claudeTarget: TargetAdapter = {
     return { target: 'claude', outDir, files, warnings }
   },
 
+  sync(plugin, packResult): string[] {
+    copyDirIfExists(join(packResult.outDir, '.claude-plugin'), join(plugin.dir, '.claude-plugin'))
+    return ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json']
+  },
+
   publish(plugin, packResult, options: PublishOptions): PublishResult {
     const repo = resolveRepoInfo(plugin)
     const nextSteps: string[] = []

@@ -394,6 +394,10 @@ const claudeTarget = {
 			warnings
 		};
 	},
+	sync(plugin, packResult) {
+		copyDirIfExists(join(packResult.outDir, ".claude-plugin"), join(plugin.dir, ".claude-plugin"));
+		return [".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"];
+	},
 	publish(plugin, packResult, options) {
 		const repo = resolveRepoInfo(plugin);
 		const nextSteps = [];
@@ -454,6 +458,10 @@ const cursorTarget = {
 			warnings
 		};
 	},
+	sync(plugin, packResult) {
+		copyDirIfExists(join(packResult.outDir, ".cursor-plugin"), join(plugin.dir, ".cursor-plugin"));
+		return [".cursor-plugin/plugin.json"];
+	},
 	publish(plugin, packResult, options) {
 		return {
 			target: "cursor",
@@ -510,6 +518,29 @@ const githubTarget = {
 			files,
 			warnings
 		};
+	},
+	sync(plugin) {
+		const repo = resolveRepoInfo(plugin);
+		const version = resolveVersion(plugin);
+		const marketplaceName = plugin.extension.github?.marketplace ?? (repo ? `${repo.owner}-plugins` : `${plugin.manifest.name}-marketplace`);
+		writeJsonFile(join(plugin.dir, ".github", "plugin", "marketplace.json"), {
+			name: marketplaceName,
+			owner: {
+				name: plugin.manifest.author?.name ?? repo?.owner ?? plugin.manifest.name,
+				...plugin.manifest.author?.email ? { email: plugin.manifest.author.email } : {}
+			},
+			metadata: {
+				description: plugin.manifest.description ?? `${plugin.manifest.name} Copilot plugin`,
+				version
+			},
+			plugins: [{
+				name: plugin.manifest.name,
+				description: plugin.manifest.description ?? `${plugin.manifest.name} plugin`,
+				version,
+				source: "./"
+			}]
+		});
+		return [".github/plugin/marketplace.json"];
 	},
 	publish(plugin, packResult, options) {
 		const repo = resolveRepoInfo(plugin);
@@ -892,7 +923,12 @@ function packTargets(pluginOrDir, options = {}) {
 	const plugin = typeof pluginOrDir === "string" ? loadPlugin(pluginOrDir) : pluginOrDir;
 	const targets = options.targets ?? plugin.extension.targets ?? TARGET_LIST.map((t) => t.id);
 	const outRoot = resolve(plugin.dir, options.outDir ?? "dist/publish");
-	return targets.map((id) => TARGETS[id].pack(plugin, join(outRoot, id)));
+	return targets.map((id) => {
+		const adapter = TARGETS[id];
+		const packed = adapter.pack(plugin, join(outRoot, id));
+		if (options.sync && adapter.sync) adapter.sync(plugin, packed);
+		return packed;
+	});
 }
 function publishTargets(pluginOrDir, options = {}) {
 	const plugin = typeof pluginOrDir === "string" ? loadPlugin(pluginOrDir) : pluginOrDir;

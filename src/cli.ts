@@ -151,6 +151,12 @@ const packCmd = defineCommand({
       description: 'Non-interactive mode',
       default: false,
     },
+    sync: {
+      type: 'boolean',
+      description:
+        'Sync Git marketplace manifests (.claude-plugin, .cursor-plugin, .github/plugin) into repo root',
+      default: false,
+    },
   },
   async run({ args }) {
     p.intro('agent-plugin-publish · pack')
@@ -173,6 +179,10 @@ const packCmd = defineCommand({
       const res = adapter.pack(plugin, join(outRoot, id))
       results.push(res)
       p.log.success(`${adapter.name} → ${res.outDir} (${res.files.join(', ')})`)
+      if (args.sync && adapter.sync) {
+        const synced = adapter.sync(plugin, res)
+        p.log.info(`  synced: ${synced.join(', ')}`)
+      }
       for (const w of res.warnings) p.log.warn(`  ${adapter.name}: ${w}`)
     }
 
@@ -187,6 +197,7 @@ async function runPublish(args: {
   ci: boolean
   dryRun: boolean
   openPr: boolean
+  sync: boolean
   mcpjam: boolean
 }): Promise<void> {
   const interactive = isInteractive(args.ci)
@@ -237,10 +248,16 @@ async function runPublish(args: {
     const packed = adapter.pack(plugin, join(outRoot, id))
     for (const w of packed.warnings) p.log.warn(`${adapter.name}: ${w}`)
 
+    if (args.sync && !args.dryRun && adapter.sync) {
+      const synced = adapter.sync(plugin, packed)
+      p.log.info(`${adapter.name}: synced ${synced.join(', ')}`)
+    }
+
     const res = adapter.publish(plugin, packed, {
       dryRun: args.dryRun,
       ci: !interactive,
       openPr,
+      sync: args.sync,
     })
     results.push(res)
 
@@ -293,6 +310,12 @@ const publishArgs = {
     description: 'Automatically open PR for PR-based catalogs (Grok)',
     default: false,
   },
+  sync: {
+    type: 'boolean' as const,
+    description:
+      'Sync Git marketplace manifests (.claude-plugin, .cursor-plugin, .github/plugin) into repo root',
+    default: false,
+  },
   mcpjam: {
     type: 'boolean' as const,
     description: 'Run @mcpjam/cli doctor before publishing',
@@ -314,6 +337,7 @@ const publishCmd = defineCommand({
       ci: args.ci,
       dryRun: args['dry-run'],
       openPr: args['open-pr'],
+      sync: args.sync,
       mcpjam: args.mcpjam,
     })
   },
@@ -322,7 +346,7 @@ const publishCmd = defineCommand({
 const main = defineCommand({
   meta: {
     name: 'agent-plugin-publish',
-    version: '0.1.0',
+    version: '0.1.1',
     description:
       'Validate, pack, and publish Agent Plugins (agent-plugins.org) across AI marketplaces',
   },
@@ -344,6 +368,7 @@ const main = defineCommand({
       ci: args.ci,
       dryRun: args['dry-run'],
       openPr: args['open-pr'],
+      sync: args.sync,
       mcpjam: args.mcpjam,
     })
   },

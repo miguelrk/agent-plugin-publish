@@ -34,6 +34,7 @@ export interface PublishOptions {
   dryRun?: boolean
   ci?: boolean
   openPr?: boolean
+  sync?: boolean
 }
 
 export interface PublishResult {
@@ -51,5 +52,6 @@ export interface TargetAdapter {
   portalUrl?: string
   requirements: TargetRequirements
   pack: (plugin: LoadedPlugin, outDir: string) => PackResult
+  sync?: (plugin: LoadedPlugin, packResult: PackResult) => string[]
   publish: (plugin: LoadedPlugin, packResult: PackResult, options: PublishOptions) => PublishResult
 }

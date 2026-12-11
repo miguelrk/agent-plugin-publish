@@ -37,12 +37,17 @@ export type {
 
 export function packTargets(
   pluginOrDir: LoadedPlugin | string,
-  options: { targets?: TargetId[]; outDir?: string } = {},
+  options: { targets?: TargetId[]; outDir?: string; sync?: boolean } = {},
 ): PackResult[] {
   const plugin = typeof pluginOrDir === 'string' ? loadPlugin(pluginOrDir) : pluginOrDir
   const targets = options.targets ?? plugin.extension.targets ?? TARGET_LIST.map((t) => t.id)
   const outRoot = resolve(plugin.dir, options.outDir ?? 'dist/publish')
-  return targets.map((id) => TARGETS[id].pack(plugin, join(outRoot, id)))
+  return targets.map((id) => {
+    const adapter = TARGETS[id]
+    const packed = adapter.pack(plugin, join(outRoot, id))
+    if (options.sync && adapter.sync) adapter.sync(plugin, packed)
+    return packed
+  })
 }
 
 export function publishTargets(

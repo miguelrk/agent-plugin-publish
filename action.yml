@@ -21,6 +21,10 @@ inputs:
     description: Automatically open PR for PR-based catalogs (e.g. Grok)
     required: false
     default: 'false'
+  sync:
+    description: Sync Git marketplace manifests (.claude-plugin, .cursor-plugin, .github/plugin) into repo root
+    required: false
+    default: 'false'
   mcpjam:
     description: Run @mcpjam/cli doctor before publishing
     required: false
@@ -37,6 +41,21 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
 
+    - name: Install mcp-publisher
+      if: ${{ inputs.dry-run != 'true' && (inputs.targets == '' || contains(inputs.targets, 'mcp-registry')) }}
+      shell: bash
+      run: |
+        if ! command -v mcp-publisher >/dev/null 2>&1; then
+          ARCH=$(uname -m)
+          case "$ARCH" in
+            x86_64) ARCH=amd64 ;;
+            aarch64|arm64) ARCH=arm64 ;;
+          esac
+          OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_${OS}_${ARCH}.tar.gz" \
+            | tar -xz -C /usr/local/bin mcp-publisher
+        fi
+
     - name: Publish Agent Plugin
       shell: bash
       run: |
@@ -44,5 +63,6 @@ runs:
         if [ -n "${{ inputs.targets }}" ]; then ARGS+=("--targets" "${{ inputs.targets }}"); fi
         if [ "${{ inputs.dry-run }}" = "true" ]; then ARGS+=("--dry-run"); fi
         if [ "${{ inputs.open-pr }}" = "true" ]; then ARGS+=("--open-pr"); fi
+        if [ "${{ inputs.sync }}" = "true" ]; then ARGS+=("--sync"); fi
         if [ "${{ inputs.mcpjam }}" = "true" ]; then ARGS+=("--mcpjam"); fi
         node "${{ github.action_path }}/dist/cli.mjs" "${ARGS[@]}"

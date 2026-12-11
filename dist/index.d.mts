@@ -160,6 +160,7 @@ interface PublishOptions {
   dryRun?: boolean;
   ci?: boolean;
   openPr?: boolean;
+  sync?: boolean;
 }
 interface PublishResult {
   target: TargetId;
@@ -175,6 +176,7 @@ interface TargetAdapter {
   portalUrl?: string;
   requirements: TargetRequirements;
   pack: (plugin: LoadedPlugin, outDir: string) => PackResult;
+  sync?: (plugin: LoadedPlugin, packResult: PackResult) => string[];
   publish: (plugin: LoadedPlugin, packResult: PackResult, options: PublishOptions) => PublishResult;
 }
 export declare const TARGETS: Record<TargetId, TargetAdapter>;
@@ -183,6 +185,7 @@ export declare function parseTargetList(raw?: string): TargetId[];
 export declare function packTargets(pluginOrDir: LoadedPlugin | string, options?: {
   targets?: TargetId[];
   outDir?: string;
+  sync?: boolean;
 }): PackResult[];
 export declare function publishTargets(pluginOrDir: LoadedPlugin | string, options?: PublishOptions & {
   targets?: TargetId[];
